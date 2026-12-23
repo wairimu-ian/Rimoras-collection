@@ -8,7 +8,7 @@ import orderRoutes from "./routes/orders.js";
 import productRoutes from "./routes/products.js";
 import uploadRoutes from "./routes/upload.js";
 
-app.use("/api/upload", uploadRoutes);
+
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
@@ -58,6 +58,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/upload", uploadRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
