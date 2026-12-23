@@ -91,6 +91,7 @@ export default function AdminDashboard() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [productForm, setProductForm] = useState(emptyProduct);
   const [savingProduct, setSavingProduct] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [busyOrder, setBusyOrder] = useState("");
 
   const clearSession = useCallback(() => {
@@ -186,6 +187,35 @@ export default function AdminDashboard() {
         : [...current.sizes, size],
     }));
   };
+
+  const handleImageUpload = async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append("image", file);
+
+  setUploadingImage(true);
+  setError("");
+  try {
+    const { data } = await client.post("/upload", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    // Append the new Cloudinary URL to your existing imagesText textarea
+    setProductForm((current) => ({
+      ...current,
+      imagesText: current.imagesText.trim()
+        ? `${current.imagesText.trim()}\n${data.imageUrl}`
+        : data.imageUrl,
+    }));
+    setNotice("Image uploaded to Cloudinary.");
+  } catch (requestError) {
+    handleRequestError(requestError);
+  } finally {
+    setUploadingImage(false);
+    event.target.value = "";
+  }
+};
 
   const saveProduct = async (event) => {
     event.preventDefault();
@@ -367,10 +397,22 @@ export default function AdminDashboard() {
               </div>
               <fieldset className="size-fieldset"><legend>Available sizes</legend><div className="admin-size-options">{sizes.map((size) => <button type="button" key={size} className={productForm.sizes.includes(size) ? "size-option size-option--active" : "size-option"} aria-pressed={productForm.sizes.includes(size)} onClick={() => toggleSize(size)}>{size}</button>)}</div></fieldset>
               <label className="form-field"><span>Colours <small>Separate with commas</small></span><input name="colorsText" value={productForm.colorsText} onChange={changeProductForm} placeholder="Ivory, Sage" /></label>
+              <label className="form-field">
+              <span>Upload Image <small>Saves directly to Cloudinary</small></span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                disabled={uploadingImage}
+              />
+              {uploadingImage && (
+                <small style={{ color: "var(--accent, #8c6d46)" }}>Uploading to Cloudinary…</small>
+              )}
+            </label>
               <label className="form-field"><span>Image URLs <small>One per line</small></span><textarea name="imagesText" rows="2" value={productForm.imagesText} onChange={changeProductForm} placeholder="https://…" /></label>
               <label className="admin-checkbox"><input type="checkbox" name="isFeatured" checked={productForm.isFeatured} onChange={changeProductForm} /><span>Feature in studio selection</span></label>
               {error && <p className="form-error" role="alert">{error}</p>}
-              <div className="modal-actions"><button className="text-button" type="button" onClick={() => setModalOpen(false)}>Cancel</button><button className="button button--dark" type="submit" disabled={savingProduct}>{savingProduct ? "Saving…" : <>{editingProduct ? "Save changes" : "Add to collection"} <Check size={15} /></>}</button></div>
+              <div className="modal-actions"><button className="text-button" type="button" onClick={() => setModalOpen(false)}>Cancel</button><button className="button button--dark" type="submit" disabled={savingProduct || uploadingImage}>{savingProduct ? "Saving…" : <>{editingProduct ? "Save changes" : "Add to collection"} <Check size={15} /></>}</button></div>
             </form>
           </motion.section>
         </div>
