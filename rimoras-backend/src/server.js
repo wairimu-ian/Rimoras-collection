@@ -10,6 +10,12 @@ import productRoutes from "./routes/products.js";
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL?.replace(/\/$/, ""),
+  process.env.CLIENT_URL?.replace(/\/$/, ""),
+].filter(Boolean);
+
 if (
   !process.env.JWT_SECRET ||
   process.env.JWT_SECRET.length < 32 ||
@@ -19,12 +25,28 @@ if (
     "Set JWT_SECRET in .env to a unique secret at least 32 characters long; do not use the example placeholder.",
   );
 }
-if (!process.env.CLIENT_URL) {
-  throw new Error("CLIENT_URL is not set. Add it to the .env file.");
-}
 
-app.use(cors({ origin: process.env.CLIENT_URL }));
-app.use(express.json({ limit: "1mb" }));
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like Postman or direct browser visits)
+    if (!origin) return callback(null, true);
+
+    // Allow localhost, your env URL, and any Vercel preview URL for this project
+    const isAllowed =
+      allowedOrigins.includes(origin) ||
+      (origin.startsWith("https://rimoras-collection") && origin.endsWith(".vercel.app"));
+
+    if (isAllowed) {
+      callback(null, true);
+    } else {
+      callback(new Error(`Blocked by CORS: ${origin}`));
+    }
+  },
+  credentials: true,
+}));
+
+// Parse incoming JSON request bodies
+app.use(express.json());
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
