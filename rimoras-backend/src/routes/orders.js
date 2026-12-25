@@ -41,6 +41,64 @@ const updateStatusSchema = z
   .object({ status: z.enum(ORDER_STATUSES) })
   .strict();
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+router.get("/track", async (req, res) => {
+  const orderId =
+    typeof req.query.orderId === "string" ? req.query.orderId.trim() : "";
+  const email =
+    typeof req.query.email === "string" ? req.query.email.trim() : "";
+
+  if (!orderId || !email) {
+    return res.status(400).json({
+      message: "Please provide both your order ID and email address.",
+    });
+  }
+
+  let orderIdFilter;
+  if (/^[a-f\d]{24}$/i.test(orderId)) {
+    orderIdFilter = { _id: orderId };
+  } else if (/^[a-f\d]{8}$/i.test(orderId)) {
+    orderIdFilter = {
+      _id: { $regex: `${escapeRegex(orderId)}$`, $options: "i" },
+    };
+  } else {
+    return res.status(400).json({ message: "Please enter a valid order ID." });
+  }
+
+  const order = await Order.findOne({
+    ...orderIdFilter,
+    customerEmail: { $regex: `^${escapeRegex(email)}$`, $options: "i" },
+  }).select(
+    "status items.name items.size items.color items.quantity items.price totalAmount createdAt updatedAt shippingAddress.city shippingAddress.country",
+  );
+
+  if (!order) {
+    return res.status(404).json({
+      message: "We couldn't find an order matching those details.",
+    });
+  }
+
+  return res.json({
+    orderCode: order._id.toString().slice(-8).toUpperCase(),
+    status: order.status,
+    items: order.items.map(({ name, size, color, quantity, price }) => ({
+      name,
+      size,
+      color,
+      quantity,
+      price,
+    })),
+    totalAmount: order.totalAmount,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+    shippingAddress: {
+      city: order.shippingAddress.city,
+      country: order.shippingAddress.country,
+    },
+  });
+});
+
 router.post("/", async (req, res) => {
   const parsed = createOrderSchema.safeParse(req.body);
   if (!parsed.success) {

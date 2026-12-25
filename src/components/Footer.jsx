@@ -29,6 +29,7 @@ export default function Footer() {
           <Link to="/shop">Shop all</Link>
           <Link to="/shop#collections">New collection</Link>
           <Link to="/#about">Our story</Link>
+          <Link to="/track">Track Order</Link>
         </div>
         <div className="footer-column">
           <span className="footer-label">Get in touch</span>

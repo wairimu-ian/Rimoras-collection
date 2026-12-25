@@ -7,6 +7,7 @@ import Home from "./pages/Home.jsx";
 import Shop from "./pages/Shop.jsx";
 import ProductDetail from "./pages/ProductDetail.jsx";
 import Cart from "./pages/Cart.jsx";
+import TrackOrder from "./pages/TrackOrder.jsx";
 
 const AdminLogin = lazy(() => import("./pages/AdminLogin.jsx"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard.jsx"));
@@ -39,6 +40,7 @@ function AnimatedRoutes() {
             <Route path="/shop" element={<StorefrontLayout><Shop /></StorefrontLayout>} />
             <Route path="/products/:id" element={<StorefrontLayout><ProductDetail /></StorefrontLayout>} />
             <Route path="/cart" element={<StorefrontLayout><Cart /></StorefrontLayout>} />
+            <Route path="/track" element={<StorefrontLayout><TrackOrder /></StorefrontLayout>} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<StorefrontLayout><main className="page-main not-found"><span className="eyebrow">A wrong turn</span><h1>This page is<br /><em>somewhere else.</em></h1><a className="button button--dark" href="/">Return home</a></main></StorefrontLayout>} />
